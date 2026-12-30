@@ -25,7 +25,8 @@ ENV VITE_API_URL=${VITE_API_URL}
 RUN npm run build
 
 # Production web server
-FROM nginx:1.27-alpine
+FROM nginx:stable-alpine3.24
+RUN apk upgrade --no-cache
 
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/frontend/dist /usr/share/nginx/html
