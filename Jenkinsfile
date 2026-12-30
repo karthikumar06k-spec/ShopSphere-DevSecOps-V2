@@ -27,6 +27,22 @@ pipeline {
             }
         }
 
+        stage('Trivy Filesystem Security Scan') {
+            steps {
+                sh '''
+                    set -eu
+
+                    trivy fs \
+                        --scanners vuln,misconfig,secret \
+                        --severity HIGH,CRITICAL \
+                        --ignore-unfixed \
+                        --exit-code 1 \
+                        .
+                '''
+            }
+        }
+
+
         stage('Frontend Build') {
             steps {
                 sh '''
