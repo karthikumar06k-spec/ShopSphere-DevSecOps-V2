@@ -181,7 +181,39 @@ pipeline {
                 '''
             }
         }
-}
+
+        stage('Kubernetes Connectivity Test') {
+            steps {
+                withCredentials([string(credentialsId: 'kubernetes-token-v2', variable: 'K8S_TOKEN')]) {
+                    sh '''
+                        set +x
+                        set -eu
+
+                        KUBECONFIG_FILE="$(mktemp)"
+                        trap 'rm -f "$KUBECONFIG_FILE"' EXIT
+
+                        cp /var/lib/jenkins/kubeconfig-template "$KUBECONFIG_FILE"
+                        chmod 600 "$KUBECONFIG_FILE"
+
+                        kubectl config set-credentials jenkins-deployer \
+                            --token="$K8S_TOKEN" \
+                            --kubeconfig="$KUBECONFIG_FILE" >/dev/null
+
+                        export KUBECONFIG="$KUBECONFIG_FILE"
+
+                        echo "Checking Kubernetes API authentication..."
+                        kubectl auth can-i get deployments -n shopsphere
+
+                        echo "Checking ECR secret permissions..."
+                        kubectl auth can-i patch secrets/ecr-registry -n shopsphere
+
+                        echo "Checking ShopSphere namespace..."
+                        kubectl get deployments -n shopsphere
+                    '''
+                }
+            }
+        }
+    }
 
     post {
 
