@@ -213,8 +213,70 @@ pipeline {
                 }
             }
         }
-    }
 
+        stage('Deploy to Kubernetes') {
+            steps {
+                withCredentials([string(credentialsId: 'kubernetes-token-v2', variable: 'K8S_TOKEN')]) {
+                    sh '''
+                        set +x
+                        set -eu
+                        umask 077
+
+                        KUBECONFIG_FILE="$(mktemp)"
+                        ECR_SECRET_FILE="$(mktemp)"
+                        APP_MANIFEST="$(mktemp)"
+                        trap 'rm -f "$KUBECONFIG_FILE" "$ECR_SECRET_FILE" "$APP_MANIFEST"' EXIT
+
+                        cp /var/lib/jenkins/kubeconfig-template "$KUBECONFIG_FILE"
+                        chmod 600 "$KUBECONFIG_FILE"
+
+                        kubectl config set-credentials jenkins-deployer \
+                            --token="$K8S_TOKEN" \
+                            --kubeconfig="$KUBECONFIG_FILE" >/dev/null
+
+                        export KUBECONFIG="$KUBECONFIG_FILE"
+
+                        echo "Refreshing ECR image pull secret..."
+                        ECR_PASSWORD="$(aws ecr get-login-password --region ap-south-1)"
+
+                        kubectl create secret docker-registry ecr-registry \
+                            --docker-server=791925957182.dkr.ecr.ap-south-1.amazonaws.com \
+                            --docker-username=AWS \
+                            --docker-password="$ECR_PASSWORD" \
+                            --namespace=shopsphere \
+                            --dry-run=client -o yaml > "$ECR_SECRET_FILE"
+
+                        unset ECR_PASSWORD
+                        kubectl apply -f "$ECR_SECRET_FILE"
+
+                        echo "Preparing application manifests..."
+                        sed "s/IMAGE_TAG/${BUILD_NUMBER}/g" k8s/applications.yaml > "$APP_MANIFEST"
+
+                        if grep -q 'IMAGE_TAG' "$APP_MANIFEST"; then
+                            echo "ERROR: Image tag placeholder remains."
+                            exit 1
+                        fi
+
+                        echo "Deploying applications..."
+                        kubectl apply -f "$APP_MANIFEST"
+
+                        echo "Applying Traefik Ingress..."
+                        kubectl apply -f k8s/40-ingress.yaml
+
+                        echo "Checking application rollouts..."
+                        kubectl rollout status deployment/frontend -n shopsphere --timeout=180s
+                        kubectl rollout status deployment/api-gateway -n shopsphere --timeout=180s
+                        kubectl rollout status deployment/product-service -n shopsphere --timeout=180s
+                        kubectl rollout status deployment/order-service -n shopsphere --timeout=180s
+
+                        echo "ShopSphere deployment completed."
+                        kubectl get deployments,services,ingress -n shopsphere
+                    '''
+                }
+            }
+        }
+
+    }
     post {
 
         success {
