@@ -137,7 +137,51 @@ pipeline {
         }
 
 
-    }
+
+
+        stage('Amazon ECR Push') {
+            steps {
+                sh '''
+                    set -eu
+
+                    echo "Authenticating with Amazon ECR..."
+
+                    aws ecr get-login-password \
+                        --region ap-south-1 | \
+                    docker login \
+                        --username AWS \
+                        --password-stdin \
+                        791925957182.dkr.ecr.ap-south-1.amazonaws.com
+
+                    echo "Tagging Docker images for ECR..."
+
+                    docker tag shopsphere-frontend:${BUILD_NUMBER} \
+                        791925957182.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-v2-frontend:${BUILD_NUMBER}
+
+                    docker tag shopsphere-gateway:${BUILD_NUMBER} \
+                        791925957182.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-v2-gateway:${BUILD_NUMBER}
+
+                    docker tag shopsphere-product:${BUILD_NUMBER} \
+                        791925957182.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-v2-product:${BUILD_NUMBER}
+
+                    docker tag shopsphere-order:${BUILD_NUMBER} \
+                        791925957182.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-v2-order:${BUILD_NUMBER}
+
+                    echo "Pushing images to Amazon ECR..."
+
+                    docker push 791925957182.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-v2-frontend:${BUILD_NUMBER}
+
+                    docker push 791925957182.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-v2-gateway:${BUILD_NUMBER}
+
+                    docker push 791925957182.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-v2-product:${BUILD_NUMBER}
+
+                    docker push 791925957182.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-v2-order:${BUILD_NUMBER}
+
+                    echo "All four images pushed successfully to ECR."
+                '''
+            }
+        }
+}
 
     post {
 
