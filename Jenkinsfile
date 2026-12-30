@@ -98,6 +98,41 @@ pipeline {
         }
     }
 
+
+
+        stage('Trivy Docker Image Security Scan') {
+            steps {
+                sh '''
+                    set -eu
+
+                    trivy image \
+                        --severity HIGH,CRITICAL \
+                        --ignore-unfixed \
+                        --exit-code 1 \
+                        shopsphere-frontend:${BUILD_NUMBER}
+
+                    trivy image \
+                        --severity HIGH,CRITICAL \
+                        --ignore-unfixed \
+                        --exit-code 1 \
+                        shopsphere-gateway:${BUILD_NUMBER}
+
+                    trivy image \
+                        --severity HIGH,CRITICAL \
+                        --ignore-unfixed \
+                        --exit-code 1 \
+                        shopsphere-product:${BUILD_NUMBER}
+
+                    trivy image \
+                        --severity HIGH,CRITICAL \
+                        --ignore-unfixed \
+                        --exit-code 1 \
+                        shopsphere-order:${BUILD_NUMBER}
+                '''
+            }
+        }
+
+
     post {
         success {
             echo 'ShopSphere CI build completed successfully.'
