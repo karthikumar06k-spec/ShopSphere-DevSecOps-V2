@@ -13,12 +13,23 @@ spec:
       labels:
         app: frontend
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       imagePullSecrets:
         - name: ecr-registry
       containers:
         - name: frontend
           image: 791925957182.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-v2-frontend:IMAGE_TAG
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL
           ports:
             - containerPort: 8080
           readinessProbe:
@@ -69,12 +80,23 @@ spec:
       labels:
         app: api-gateway
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       imagePullSecrets:
         - name: ecr-registry
       containers:
         - name: api-gateway
           image: 791925957182.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-v2-gateway:IMAGE_TAG
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL
           ports:
             - containerPort: 3000
           env:
@@ -128,12 +150,23 @@ spec:
       labels:
         app: product-service
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       imagePullSecrets:
         - name: ecr-registry
       containers:
         - name: product-service
           image: 791925957182.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-v2-product:IMAGE_TAG
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL
           ports:
             - containerPort: 3001
           readinessProbe:
@@ -182,12 +215,23 @@ spec:
       labels:
         app: order-service
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       imagePullSecrets:
         - name: ecr-registry
       containers:
         - name: order-service
           image: 791925957182.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-v2-order:IMAGE_TAG
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL
           ports:
             - containerPort: 3002
           env:
