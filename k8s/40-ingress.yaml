@@ -5,6 +5,10 @@ metadata:
   namespace: shopsphere
 spec:
   ingressClassName: traefik
+  tls:
+    - hosts:
+        - shopsphere.evibes.live
+      secretName: shopsphere-tls
   rules:
     - host: shopsphere.evibes.live
       http:

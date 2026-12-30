@@ -260,6 +260,8 @@ pipeline {
                         echo "Deploying applications..."
                         kubectl apply -f "$APP_MANIFEST"
 
+                        echo "Synchronizing HTTPS certificate..."
+                        sudo --preserve-env=K8S_TOKEN /usr/local/sbin/shopsphere-sync-tls
                         echo "Applying Traefik Ingress..."
                         kubectl apply -f k8s/40-ingress.yaml
 
