@@ -15,14 +15,25 @@ spec:
     spec:
       securityContext:
         runAsNonRoot: true
+        fsGroup: 101
         seccompProfile:
           type: RuntimeDefault
       imagePullSecrets:
         - name: ecr-registry
+      volumes:
+        - name: nginx-run
+          emptyDir: {}
+        - name: nginx-cache
+          emptyDir: {}
       containers:
         - name: frontend
           image: 791925957182.dkr.ecr.ap-south-1.amazonaws.com/shopsphere-v2-frontend:IMAGE_TAG
           imagePullPolicy: IfNotPresent
+          volumeMounts:
+            - name: nginx-run
+              mountPath: /run
+            - name: nginx-cache
+              mountPath: /var/cache/nginx
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
