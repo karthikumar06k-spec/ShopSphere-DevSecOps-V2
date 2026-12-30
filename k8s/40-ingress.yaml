@@ -6,7 +6,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: shopsphere.local
+    - host: shopsphere.evibes.live
       http:
         paths:
           - path: /
