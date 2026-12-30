@@ -30,6 +30,15 @@ FROM nginx:1.27-alpine
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/frontend/dist /usr/share/nginx/html
 
+# Prepare writable directories for the non-root Nginx user
+RUN mkdir -p /var/cache/nginx /var/log/nginx \
+    && touch /var/run/nginx.pid \
+    && chown -R nginx:nginx /var/cache/nginx /var/log/nginx \
+    && chown nginx:nginx /var/run/nginx.pid
+
+# Run Nginx without root privileges
+USER nginx
+
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:8080/ >/dev/null || exit 1
