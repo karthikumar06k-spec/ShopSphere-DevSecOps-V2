@@ -1,5 +1,6 @@
 
 pipeline {
+
     agent any
 
     options {
@@ -26,7 +27,6 @@ pipeline {
                 '''
             }
         }
-
 
         stage('SonarQube Code Analysis') {
             steps {
@@ -65,7 +65,6 @@ pipeline {
             }
         }
 
-
         stage('Frontend Build') {
             steps {
                 sh '''
@@ -97,43 +96,51 @@ pipeline {
             }
         }
 
-
-
         stage('Trivy Docker Image Security Scan') {
             steps {
                 sh '''
-                    set -eu
+                    set +e
 
-                    trivy image \
-                        --severity HIGH,CRITICAL \
-                        --ignore-unfixed \
-                        --exit-code 1 \
-                        shopsphere-frontend:${BUILD_NUMBER}
+                    scan_status=0
 
-                    trivy image \
-                        --severity HIGH,CRITICAL \
-                        --ignore-unfixed \
-                        --exit-code 1 \
-                        shopsphere-gateway:${BUILD_NUMBER}
-
-                    trivy image \
-                        --severity HIGH,CRITICAL \
-                        --ignore-unfixed \
-                        --exit-code 1 \
-                        shopsphere-product:${BUILD_NUMBER}
-
-                    trivy image \
-                        --severity HIGH,CRITICAL \
-                        --ignore-unfixed \
-                        --exit-code 1 \
+                    for image in \
+                        shopsphere-frontend:${BUILD_NUMBER} \
+                        shopsphere-gateway:${BUILD_NUMBER} \
+                        shopsphere-product:${BUILD_NUMBER} \
                         shopsphere-order:${BUILD_NUMBER}
+                    do
+                        echo "========================================"
+                        echo "Scanning image: $image"
+                        echo "========================================"
+
+                        trivy image \
+                            --severity HIGH,CRITICAL \
+                            --ignore-unfixed \
+                            --exit-code 1 \
+                            "$image"
+
+                        result=$?
+
+                        if [ "$result" -ne 0 ]; then
+                            echo "FAILED: Security scan for $image"
+                            scan_status=1
+                        else
+                            echo "PASSED: Security scan for $image"
+                        fi
+                    done
+
+                    exit "$scan_status"
                 '''
             }
-        }
-   }
 
+
+        }
+
+
+    }
 
     post {
+
         success {
             echo 'ShopSphere CI build completed successfully.'
         }
@@ -145,6 +152,7 @@ pipeline {
         always {
             echo 'ShopSphere pipeline execution finished.'
         }
+
     }
 }
 
